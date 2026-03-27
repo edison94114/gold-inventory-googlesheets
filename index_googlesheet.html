@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="黃金庫存">
+  <meta name="theme-color" content="#0d0d0d">
+  <title>黃金庫存管理 (Google Sheets 版)</title>
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://apis.google.com/js/api.js" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  
+  <style>
+    /* CSS 完全保留您原本的設計，僅刪除部分不再需要的認證樣式 */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #c9a84c; --gold-light: #f0d78c; --gold-dark: #8a6a00;
+      --bg: #0d0d0d; --bg2: #1c1c1e; --bg3: #2c2c2e; --bg4: #3a3a3c;
+      --text: #ffffff; --text2: #e0e0e0; --text3: #a0a0a5;
+      --green: #32d74b; --green-bg: #0a2416; --red: #ff453a; --red-bg: #2b0d0d;
+      --border: #38383a;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; font-size: 16px; }
+    #app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; }
+
+    #loading { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+    .loading-dots { display: flex; gap: 6px; margin-top: 24px; }
+    .loading-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: ldot 1.2s infinite ease-in-out; }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes ldot { 0%,80%,100% { transform: scale(0.5); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
+
+    .logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .lbma-bar { position: relative; width: 72px; height: 50px; }
+    .lbma-bar svg { width: 100%; height: 100%; }
+    .logo-inventory-text { font-size: 13px; color: var(--gold); letter-spacing: 0.2em; font-weight: 500; text-transform: uppercase; }
+    .logo-app-title { font-size: 18px; color: var(--gold-light); font-weight: 500; margin-top: 2px; }
+
+    .screen { display: none; flex-direction: column; min-height: 100vh; padding-bottom: calc(72px + var(--sab)); }
+    .screen.active { display: flex; }
+    .screen.no-nav { padding-bottom: 0; min-height: 100vh; }
+
+    /* Auth (簡化為僅 Google 登入) */
+    #auth-screen { background: var(--bg); }
+    .auth-hero { background: linear-gradient(180deg, #1c1600 0%, var(--bg) 100%); padding: calc(56px + var(--sat)) 24px 36px; display: flex; flex-direction: column; align-items: center; }
+    .auth-form { padding: 0 24px 48px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .btn-google { width: 100%; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px; color: var(--text); font-size: 17px; font-weight: bold; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 12px; -webkit-appearance: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .btn-google:active { background: var(--bg4); }
+    .auth-desc { text-align: center; font-size: 13px; color: var(--text3); margin-top: 16px; line-height: 1.5; }
+
+    /* ... 中間省略，請原封不動貼上您原本 CSS 中從 App Header 一直到 #toast 的所有樣式 ... */
+    /* (為了版面清晰，此處省略與原本完全相同的 UI CSS，實作時請務必貼回原本的 CSS 區塊) */
+    /* ---------------------------------------------------------------------------------- */
+    
+    /* 這裡僅補上少量必需樣式以利展示 */
+    .app-header { background: var(--bg); padding: calc(var(--sat) + 10px) 16px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    .header-logo-mini { display: flex; align-items: center; gap: 8px; }
+    .header-lbma { width: 38px; height: 26px; }
+    .header-title { font-size: 18px; color: var(--gold-light); font-weight: 500; }
+    .header-avatar { width: 35px; height: 35px; border-radius: 50%; background: #2a1f00; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: var(--gold); cursor: pointer; flex-shrink: 0; }
+    .btn-back { background: transparent; border: none; color: var(--gold); font-size: 16px; font-weight: bold; cursor: pointer; padding: 4px 0; width: 60px; text-align: left; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #080808; border-top: 1px solid #333; padding: 6px 0 calc(6px + var(--sab)); display: flex; z-index: 20; }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 0; }
+    .nav-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+    .nav-label { font-size: 12px; color: #ffffff; font-weight: 500; transition: color 0.15s; }
+    .nav-btn.active .nav-label { color: var(--gold); }
+    .nav-icon-svg { transition: stroke 0.15s; }
+    .nav-btn .nav-icon-svg { stroke: #ffffff; }
+    .nav-btn.active .nav-icon-svg { stroke: var(--gold); }
+    .nav-add-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0; }
+    .nav-add-btn { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #c9a84c, #f0d78c); display: flex; align-items: center; justify-content: center; position: relative; top: -18px; box-shadow: 0 4px 20px rgba(201,168,76,0.45); }
+    .nav-add-label { font-size: 12px; color: var(--gold); font-weight: bold; margin-top: -14px; }
+    #toast { position: fixed; bottom: calc(82px + var(--sab)); left: 50%; transform: translateX(-50%) translateY(16px); background: var(--text); border: none; border-radius: 10px; padding: 12px 24px; font-size: 15px; font-weight: bold; color: var(--bg); opacity: 0; transition: all 0.25s; z-index: 99; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--green); color: #fff; }
+    #toast.error { background: var(--red); color: #fff; }
+    #toast.info { background: #0d1a2b; color: #4ea8de; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <div id="loading">
+    <div class="logo-wrap">
+      <div class="lbma-bar">
+        </div>
+      <div class="logo-inventory-text">Inventory</div>
+      <div class="logo-app-title">黃金庫存系統 (Sheets版)</div>
+    </div>
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+    <div style="margin-top:20px; font-size:12px; color:var(--text3);" id="loading-text">正在初始化 Google 連線...</div>
+  </div>
+
+  <div id="auth-screen" class="screen no-nav">
+    <div class="auth-hero">
+      <div class="logo-wrap">
+        <div class="logo-inventory-text">Inventory</div>
+        <div class="logo-app-title">專屬私有雲端架構</div>
+      </div>
+    </div>
+    <div class="auth-form">
+      <button class="btn-google" onclick="handleAuthClick()">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66 2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        授權 Google 雲端硬碟連線
+      </button>
+      <div class="auth-desc">資料將安全儲存於您個人的 Google 試算表中<br>開發者完全無法存取您的紀錄。</div>
+    </div>
+  </div>
+
+  <div id="main-app" style="display:none;">
+      </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ★ 系統版本變數 (Google Sheets 架構版)
+const APP_VERSION = 'v2.0_Sheets';
+
+// ==========================================
+// ★ 1. Google API 核心設定區 (必須填寫)
+// ==========================================
+const CLIENT_ID = '690885305433-rj60nvqfgtbv3794s3a244ift4rq3ut8.apps.googleusercontent.com'; 
+const API_KEY = 'AIzaSyDfztDbWW58--aI87RA37fqWN8VCD_mpe8';
+const DISCOVERY_DOCS = [
+  'https://sheets.googleapis.com/$discovery/rest?version=v4',
+  'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'
+];
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+
+let tokenClient;
+let gapiInited = false;
+let gisInited = false;
+let userSheetId = null; // 儲存該使用者的專屬試算表 ID
+
+// ==========================================
+// ★ 2. 狀態管理 (保留原邏輯)
+// ==========================================
+let allTx = []; 
+let recentTx = []; 
+let historyTx = []; 
+let curFilter = '全部';
+let fState = { type: '一般進貨', wDir: '入庫', cDir: '支出', sync: false };
+let editingTxId = null;
+let lastScreen = 'home'; 
+let globalStats = { totalW: 0, totalC: 0, monthly: {} };
+
+// ==========================================
+// ★ 3. Google API 初始化流程
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+  gapiLoad();
+  gisLoad();
+});
+
+function gapiLoad() {
+  gapi.load('client', initializeGapiClient);
+}
+
+async function initializeGapiClient() {
+  await gapi.client.init({
+    apiKey: API_KEY,
+    discoveryDocs: DISCOVERY_DOCS,
+  });
+  gapiInited = true;
+  maybeEnableAuth();
+}
+
+function gisLoad() {
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: '', // 會在點擊授權時動態指派
+  });
+  gisInited = true;
+  maybeEnableAuth();
+}
+
+function maybeEnableAuth() {
+  if (gapiInited && gisInited) {
+    document.getElementById('loading').style.display = 'none';
+    
+    // 檢查是否有儲存的 Token
+    const storedToken = localStorage.getItem('google_access_token');
+    if (storedToken) {
+        gapi.client.setToken({ access_token: storedToken });
+        document.getElementById('loading').style.display = 'flex';
+        document.getElementById('loading-text').textContent = '正在同步雲端資料庫...';
+        initDatabase(); // 直接嘗試連線資料庫
+    } else {
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('auth-screen').classList.add('active');
+    }
+  }
+}
+
+// 點擊登入按鈕
+function handleAuthClick() {
+  tokenClient.callback = async (resp) => {
+    if (resp.error !== undefined) {
+      throw (resp);
+    }
+    // 儲存 Token (注意：這只是短期 Token，過期需要重新授權)
+    localStorage.setItem('google_access_token', resp.access_token);
+    
+    // 獲取使用者基本資訊
+    try {
+      const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${resp.access_token}` }
+      }).then(r => r.json());
+      
+      localStorage.setItem('user_name', userInfo.name || '用戶');
+      localStorage.setItem('user_email', userInfo.email || '');
+      localStorage.setItem('user_avatar', (userInfo.name || 'G')[0].toUpperCase());
+    } catch(e) { console.warn("無法取得使用者資訊"); }
+
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('auth-screen').classList.remove('active');
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('loading-text').textContent = '正在尋找或建立專屬資料庫...';
+    initDatabase();
+  };
+
+  if (gapi.client.getToken() === null) {
+    tokenClient.requestAccessToken({prompt: 'consent'});
+  } else {
+    tokenClient.requestAccessToken({prompt: ''});
+  }
+}
+
+function doLogout() {
+  const token = gapi.client.getToken();
+  if (token !== null) {
+    google.accounts.oauth2.revoke(token.access_token);
+    gapi.client.setToken('');
+    localStorage.removeItem('google_access_token');
+    localStorage.removeItem('sheet_id');
+  }
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('auth-screen').classList.add('active');
+  toast('已登出並斷開授權');
+}
+
+// ==========================================
+// ★ 4. Google Sheets 資料庫引擎
+// ==========================================
+
+// 尋找或建立試算表
+async function initDatabase() {
+  try {
+    // 1. 先找有沒有名為「貴金屬系統資料庫」的檔案
+    let response = await gapi.client.drive.files.list({
+      q: "name='貴金屬系統資料庫_AppDb' and trashed=false",
+      fields: 'files(id, name)'
+    });
+    
+    let files = response.result.files;
+    
+    if (files && files.length > 0) {
+      userSheetId = files[0].id;
+      localStorage.setItem('sheet_id', userSheetId);
+      console.log("找到既有資料庫", userSheetId);
+    } else {
+      // 2. 如果沒有，幫使用者建立一個
+      document.getElementById('loading-text').textContent = '為您建立全新的安全資料庫...';
+      let createRes = await gapi.client.drive.files.create({
+        resource: {
+          name: '貴金屬系統資料庫_AppDb',
+          mimeType: 'application/vnd.google-apps.spreadsheet'
+        }
+      });
+      userSheetId = createRes.result.id;
+      localStorage.setItem('sheet_id', userSheetId);
+      
+      // 寫入標題列 (Schema)
+      await gapi.client.sheets.spreadsheets.values.update({
+        spreadsheetId: userSheetId,
+        range: 'A1:P1',
+        valueInputOption: 'USER_ENTERED',
+        resource: {
+          values: [["ID", "Timestamp", "Date", "isBackdated", "isEdited", "Type", "wDir", "Mace", "Gram", "Tael", "Oz", "cDir", "Amount", "Price", "Target", "Note"]]
+        }
+      });
+    }
+
+    // 進入主畫面
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+    
+    // 初始化 UI 使用者資訊
+    document.getElementById('hdr-avatar').textContent = localStorage.getItem('user_avatar') || 'G';
+    if(document.getElementById('p-name')) document.getElementById('p-name').textContent = localStorage.getItem('user_name') || '用戶';
+    if(document.getElementById('p-email')) document.getElementById('p-email').textContent = localStorage.getItem('user_email') || '-';
+
+    // 載入資料
+    await loadTransactions();
+
+  } catch (err) {
+    console.error("資料庫初始化失敗", err);
+    if(err.status === 401) { // Token 過期
+        localStorage.removeItem('google_access_token');
+        location.reload();
+    } else {
+        alert("資料庫連線失敗，請檢查網路連線。");
+        document.getElementById('loading').style.display = 'none';
+    }
+  }
+}
+
+// 讀取並解析試算表資料
+async function loadTransactions() {
+  if (!userSheetId) return;
+  try {
+    let response = await gapi.client.sheets.spreadsheets.values.get({
+      spreadsheetId: userSheetId,
+      range: 'A2:P', // 跳過標題列
+    });
+    
+    let rows = response.result.values || [];
+    allTx = rows.map((row, index) => {
+      // 將字串陣列轉回我們 UI 需要的 Object 格式
+      return {
+        _rowIndex: index + 2, // 紀錄它在表中的行數，未來修改或刪除需要用到
+        id: row[0],
+        timestamp: row[1], // 在 sheets 中我們只存 ISO 字串
+        date: row[2],
+        isBackdated: row[3] === 'TRUE',
+        isEdited: row[4] === 'TRUE',
+        type: row[5],
+        wDir: row[6],
+        mace: parseFloat(row[7]) || 0,
+        gram: parseFloat(row[8]) || 0,
+        tael: parseFloat(row[9]) || 0,
+        oz: parseFloat(row[10]) || 0,
+        cDir: row[11],
+        amount: parseInt(row[12]) || 0,
+        price: parseInt(row[13]) || 0,
+        target: row[14] || '',
+        note: row[15] || ''
+      };
+    });
+
+    // 依時間排序 (新到舊)
+    allTx.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    
+    recentTx = allTx.slice(0, 30);
+    historyTx = [...recentTx]; // 預設顯示
+    
+    // 重新計算總結與快取
+    recalcGlobalStats();
+    
+    // 刷新畫面
+    refreshDash();
+    renderHistory();
+    if(document.getElementById('screen-daily').classList.contains('active')) renderDailySummary();
+
+  } catch (err) {
+    console.error("讀取資料失敗", err);
+    toast('拉取資料失敗', 'error');
+  }
+}
+
+// 動態計算統計資訊 (取代 Firebase 的 background stats)
+function recalcGlobalStats() {
+    let totalW = 0, totalC = 0;
+    let monthly = {};
+    
+    allTx.forEach(tx => {
+        const d = tx.date.slice(0, 7);
+        if (!monthly[d]) monthly[d] = { netW: 0, netC: 0 };
+        
+        const w = (tx.wDir === '入庫' ? 1 : -1) * (tx.mace || 0);
+        const c = (tx.cDir === '收入' ? 1 : -1) * (tx.amount || 0);
+        
+        monthly[d].netW += w;
+        monthly[d].netC += c;
+        totalW += w;
+        totalC += c;
+    });
+
+    globalStats = { totalW, totalC, monthly };
+}
+
+// 產生唯一 ID
+function generateUUID() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+// ★ 覆寫原本的 doSubmit (寫入/修改資料)
+async function doSubmit() {
+  const mace = parseFloat(document.getElementById('w-m').value) || 0;
+  const amount = parseInt(document.getElementById('f-amount').value) || 0;
+  const errEl = document.getElementById('f-err');
+  
+  const dtInput = document.getElementById('f-datetime').value;
+  const txDate = dtInput ? new Date(dtInput) : new Date();
+  const isBackdated = Math.abs(Date.now() - txDate.getTime()) > 300000; 
+
+  errEl.textContent = '';
+  if (mace === 0 && amount === 0) { errEl.textContent = '請至少輸入重量或金額'; return; }
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = '寫入中...';
+  
+  const targetId = editingTxId || generateUUID();
+  
+  // 準備要寫入 Sheets 的一列陣列資料
+  const rowData = [
+    targetId,
+    txDate.toISOString(), // timestamp 代替方案
+    txDate.toISOString(), // date
+    isBackdated ? 'TRUE' : 'FALSE',
+    editingTxId ? 'TRUE' : 'FALSE',
+    fState.type,
+    mace > 0 ? fState.wDir : '',
+    mace > 0 ? +mace.toFixed(3) : 0,
+    mace > 0 ? +(mace * 3.75).toFixed(3) : 0,
+    mace > 0 ? +(mace / 10).toFixed(4) : 0,
+    mace > 0 ? +(mace / 8.294).toFixed(4) : 0,
+    amount > 0 ? fState.cDir : '',
+    amount,
+    parseInt(document.getElementById('f-price').value) || 0,
+    document.getElementById('f-target').value.trim(),
+    document.getElementById('f-note').value.trim()
+  ];
+
+  try {
+    if (editingTxId) {
+      // 尋找要修改的是第幾列
+      const tx = allTx.find(t => t.id === editingTxId);
+      if(!tx) throw new Error("找不到該筆資料的行數");
+      
+      const range = `A${tx._rowIndex}:P${tx._rowIndex}`;
+      await gapi.client.sheets.spreadsheets.values.update({
+        spreadsheetId: userSheetId,
+        range: range,
+        valueInputOption: 'USER_ENTERED',
+        resource: { values: [rowData] }
+      });
+    } else {
+      // 新增至最後面
+      await gapi.client.sheets.spreadsheets.values.append({
+        spreadsheetId: userSheetId,
+        range: 'A2:P',
+        valueInputOption: 'USER_ENTERED',
+        insertDataOption: 'INSERT_ROWS',
+        resource: { values: [rowData] }
+      });
+    }
+
+    toast(editingTxId ? '紀錄修改成功！' : '交易已成功寫入雲端！', 'success');
+    clearForm(); 
+    goScreen('history'); 
+    
+    // 重新拉取最新資料庫重繪畫面
+    await loadTransactions();
+    
+  } catch(err) { 
+    errEl.textContent = '寫入失敗：' + err.message; 
+    console.error(err);
+  } finally { 
+    btn.disabled = false; btn.textContent = '確認寫入紀錄'; 
+  }
+}
+
+// ★ 覆寫原本的 deleteTx (刪除資料)
+async function deleteTx(id) {
+  if (!confirm('確定要刪除這筆紀錄嗎？\n(將直接從雲端試算表中抹除)')) return;
+  
+  try {
+    const tx = allTx.find(t => t.id === id);
+    if(!tx) return;
+
+    // Google Sheets API 的刪除列必須使用 batchUpdate，且索引是從 0 開始 (0-based)
+    // sheetId 預設第一頁為 0
+    const rowIndex0Based = tx._rowIndex - 1; 
+    
+    await gapi.client.sheets.spreadsheets.batchUpdate({
+      spreadsheetId: userSheetId,
+      resource: {
+        requests: [
+          {
+            deleteDimension: {
+              range: {
+                sheetId: 0,
+                dimension: "ROWS",
+                startIndex: rowIndex0Based,
+                endIndex: rowIndex0Based + 1
+              }
+            }
+          }
+        ]
+      }
+    });
+
+    toast('紀錄已刪除，庫存已更新！', 'success');
+    
+    // 刪除後必須重新拉取，因為底下所有列的 _rowIndex 都往上遞減了
+    await loadTransactions();
+    
+  } catch(err) {
+    toast('刪除失敗：' + err.message, 'error');
+    console.error(err);
+  }
+}
+
+// -------------------------------------------------------------
+// ★ 其他輔助功能與 UI 邏輯保留區
+// (此處保留原版 syncW, calcValue, pickType 等純前端邏輯)
+// -------------------------------------------------------------
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(()=>{ t.className=''; }, 3000);
+}
+// (略... 貼上原本負責四單位換算與畫面切換的純 JS function)
+</script>
+</body>
+</html>
