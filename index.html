@@ -17,7 +17,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
   
   <style>
-    /* CSS 完全保留您原本的設計，僅刪除部分不再需要的認證樣式 */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --gold: #c9a84c; --gold-light: #f0d78c; --gold-dark: #8a6a00;
@@ -31,6 +30,7 @@
     html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; font-size: 16px; }
     #app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; }
 
+    /* Loading */
     #loading { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
     .loading-dots { display: flex; gap: 6px; margin-top: 24px; }
     .loading-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: ldot 1.2s infinite ease-in-out; }
@@ -38,17 +38,19 @@
     .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
     @keyframes ldot { 0%,80%,100% { transform: scale(0.5); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
 
+    /* Logo */
     .logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .lbma-bar { position: relative; width: 72px; height: 50px; }
     .lbma-bar svg { width: 100%; height: 100%; }
     .logo-inventory-text { font-size: 13px; color: var(--gold); letter-spacing: 0.2em; font-weight: 500; text-transform: uppercase; }
     .logo-app-title { font-size: 18px; color: var(--gold-light); font-weight: 500; margin-top: 2px; }
 
+    /* Screens */
     .screen { display: none; flex-direction: column; min-height: 100vh; padding-bottom: calc(72px + var(--sab)); }
     .screen.active { display: flex; }
     .screen.no-nav { padding-bottom: 0; min-height: 100vh; }
 
-    /* Auth (簡化為僅 Google 登入) */
+    /* Auth (Google Only) */
     #auth-screen { background: var(--bg); }
     .auth-hero { background: linear-gradient(180deg, #1c1600 0%, var(--bg) 100%); padding: calc(56px + var(--sat)) 24px 36px; display: flex; flex-direction: column; align-items: center; }
     .auth-form { padding: 0 24px 48px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -56,17 +58,16 @@
     .btn-google:active { background: var(--bg4); }
     .auth-desc { text-align: center; font-size: 13px; color: var(--text3); margin-top: 16px; line-height: 1.5; }
 
-    /* ... 中間省略，請原封不動貼上您原本 CSS 中從 App Header 一直到 #toast 的所有樣式 ... */
-    /* (為了版面清晰，此處省略與原本完全相同的 UI CSS，實作時請務必貼回原本的 CSS 區塊) */
-    /* ---------------------------------------------------------------------------------- */
-    
-    /* 這裡僅補上少量必需樣式以利展示 */
+    /* App Header */
     .app-header { background: var(--bg); padding: calc(var(--sat) + 10px) 16px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid var(--border); position: sticky; top: 0; z-index: 10; }
     .header-logo-mini { display: flex; align-items: center; gap: 8px; }
     .header-lbma { width: 38px; height: 26px; }
+    .header-lbma svg { width: 100%; height: 100%; }
     .header-title { font-size: 18px; color: var(--gold-light); font-weight: 500; }
     .header-avatar { width: 35px; height: 35px; border-radius: 50%; background: #2a1f00; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: var(--gold); cursor: pointer; flex-shrink: 0; }
     .btn-back { background: transparent; border: none; color: var(--gold); font-size: 16px; font-weight: bold; cursor: pointer; padding: 4px 0; width: 60px; text-align: left; }
+
+    /* Bottom Nav */
     .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #080808; border-top: 1px solid #333; padding: 6px 0 calc(6px + var(--sab)); display: flex; z-index: 20; }
     .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 0; }
     .nav-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
@@ -78,6 +79,116 @@
     .nav-add-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0; }
     .nav-add-btn { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #c9a84c, #f0d78c); display: flex; align-items: center; justify-content: center; position: relative; top: -18px; box-shadow: 0 4px 20px rgba(201,168,76,0.45); }
     .nav-add-label { font-size: 12px; color: var(--gold); font-weight: bold; margin-top: -14px; }
+
+    /* Dashboard & Cards */
+    .dash-scroll { overflow-y: auto; flex: 1; padding: 14px 14px 0; -webkit-overflow-scrolling: touch; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 14px; padding: 14px 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .stat-card.gold-card { border-color: rgba(201,168,76,0.5); background: linear-gradient(145deg, #1f1a00, var(--bg2)); }
+    .stat-card.green-card { border-color: rgba(50,215,75,0.4); background: linear-gradient(145deg, #0a2416, var(--bg2)); }
+    .stat-label { font-size: 13px; color: var(--text2); margin-bottom: 7px; font-weight: 500; }
+    .stat-val { font-size: 24px; font-weight: bold; color: var(--gold-light); line-height: 1.1; word-break: break-all; }
+    .stat-val.gv { color: var(--green); font-size: 22px; }
+    .stat-unit { font-size: 12px; color: var(--text3); margin-top: 5px; }
+    .today-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .today-title { font-size: 12px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; font-weight: bold; border-bottom: 0.5px solid var(--border); padding-bottom: 6px; }
+    .today-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; }
+    .today-item { text-align: center; padding: 0 4px; }
+    .today-item + .today-item { border-left: 0.5px solid var(--border); }
+    .ti-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+    .ti-val { font-size: 14px; font-weight: bold; color: var(--text); }
+    .ti-val.in { color: var(--green); }
+    .ti-val.out { color: var(--red); }
+    .sec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sec-title { font-size: 15px; color: var(--text); font-weight: bold; }
+    .sec-more { font-size: 13px; color: var(--gold); cursor: pointer; }
+    
+    /* Transaction Card */
+    .tx-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 11px 13px; display: flex; align-items: center; gap: 11px; margin-bottom: 10px; cursor: pointer; transition: background 0.15s; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .tx-item:active { background: var(--bg3); }
+    .tx-dot { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; background: var(--bg3); }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-type { font-size: 15px; font-weight: bold; color: var(--text); }
+    .tx-meta { font-size: 12px; color: var(--text3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-right { text-align: right; flex-shrink: 0; max-width: 45%; }
+    .tx-wt { font-size: 15px; font-weight: bold; }
+    .tx-wt.in { color: var(--green); }
+    .tx-wt.out { color: var(--red); }
+    .tx-amt { font-size: 13px; margin-top: 3px; }
+    .tx-amt.in { color: var(--green); }
+    .tx-amt.out { color: var(--red); }
+    .tx-sub { font-size: 11px; color: var(--text3); margin-top: 3px; display: block; }
+    .tx-actions { margin-left: 4px; padding-left: 6px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; align-items: center; flex-shrink: 0; }
+    .btn-action { background: transparent; border: none; font-size: 16px; cursor: pointer; padding: 4px; opacity: 0.8; }
+    .btn-action:active { opacity: 0.4; }
+
+    /* Form & Misc */
+    .history-scroll, .form-scroll, .conv-scroll, .profile-scroll, .daily-scroll { overflow-y: auto; flex: 1; padding: 14px; -webkit-overflow-scrolling: touch; }
+    .empty-state { text-align: center; padding: 52px 20px; }
+    .empty-icon { font-size: 44px; margin-bottom: 14px; }
+    .empty-text { font-size: 16px; color: var(--text2); }
+    .form-group { margin-bottom: 18px; }
+    .form-label { font-size: 14px; color: var(--text2); margin-bottom: 8px; display: block; letter-spacing: 0.03em; font-weight: 500; }
+    .input-field { width: 100%; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 11px; padding: 14px; color: var(--text); font-size: 16px; outline: none; font-family: inherit; -webkit-appearance: none; }
+    .input-field:focus { border-color: var(--gold); }
+    input[type="datetime-local"] { color-scheme: dark; }
+    
+    .type-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .type-pill { background: var(--bg3); border: 0.5px solid var(--border); border-radius: 9px; padding: 10px 12px; text-align: center; font-size: 13px; color: var(--text2); cursor: pointer; flex-grow: 1; }
+    .type-pill.active { background: #1c1600; border-color: var(--gold); color: var(--gold-light); font-weight: bold; }
+    .dir-toggle { display: flex; background: var(--bg3); border-radius: 11px; overflow: hidden; border: 0.5px solid var(--border); }
+    .dir-opt { flex: 1; padding: 12px; text-align: center; font-size: 15px; cursor: pointer; color: var(--text3); }
+    .dir-opt.in-active { background: var(--green-bg); color: var(--green); font-weight: bold; }
+    .dir-opt.out-active { background: var(--red-bg); color: var(--red); font-weight: bold; }
+    .dir-opt.locked { pointer-events: none; opacity: 0.3; }
+
+    .weight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .wf { background: var(--bg3); border: 0.5px solid var(--border); border-radius: 11px; padding: 12px 13px; }
+    .wf.hl { border-color: var(--gold); background: #1c1600; }
+    .wf-label { font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+    .wf.hl .wf-label { color: var(--gold-dark); font-weight: bold; }
+    .wf-input { background: transparent; border: none; outline: none; color: var(--text); font-size: 18px; font-weight: bold; width: 100%; font-family: inherit; }
+    .wf.hl .wf-input { color: var(--gold-light); }
+    
+    .btn-row { display: flex; gap: 10px; margin-top: 8px; padding-bottom: 16px; }
+    .btn-clear { background: var(--bg3); color: var(--text); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px; font-size: 16px; cursor: pointer; flex: 0 0 80px; }
+    .btn-primary { width: 100%; background: linear-gradient(135deg, #c9a84c, #e8c96a); border: none; border-radius: 12px; padding: 15px; color: #1a1200; font-size: 17px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(201,168,76,0.3); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .form-error { color: var(--red); font-size: 13px; margin-top: 4px; min-height: 18px; }
+
+    /* Converter */
+    .conv-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .conv-card-title { font-size: 15px; color: var(--gold); margin-bottom: 14px; font-weight: bold; }
+    .conv-row { margin-bottom: 12px; }
+    .conv-row-label { font-size: 13px; color: var(--text2); margin-bottom: 5px; }
+    .conv-input { width: 100%; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 9px; padding: 12px 14px; color: var(--text); font-size: 18px; font-weight: bold; outline: none; font-family: inherit; }
+    .conv-input.hl { border-color: var(--gold); background: #1c1600; color: var(--gold-light); }
+    
+    /* Detail View & Profile & Daily */
+    .detail-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 0 16px; margin-bottom: 12px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 0.5px solid var(--border); }
+    .detail-label { font-size: 14px; color: var(--text2); }
+    .detail-val { font-size: 15px; font-weight: bold; color: var(--text); text-align: right; max-width: 65%; }
+    .profile-hero { text-align: center; padding: 24px 0 22px; }
+    .profile-avatar-big { width: 80px; height: 80px; border-radius: 50%; background: #2a1f00; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: bold; color: var(--gold); margin: 0 auto 12px; }
+    .profile-name { font-size: 20px; color: var(--text); font-weight: bold; }
+    .profile-email { font-size: 14px; color: var(--text3); margin-top: 6px; }
+    .menu-item { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .mi-left { display: flex; align-items: center; gap: 12px; }
+    .mi-icon { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .mi-label { font-size: 15px; color: var(--text); font-weight: 500; }
+    .mi-arrow { color: var(--text3); font-size: 20px; }
+    .btn-logout { width: 100%; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px; color: var(--text2); font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .daily-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .dc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 0.5px solid var(--border); padding-bottom: 10px; }
+    .dc-date { font-size: 16px; font-weight: bold; color: var(--gold-light); }
+    .dc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dc-item { background: var(--bg3); border-radius: 8px; padding: 10px; text-align: center; }
+    .dc-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .dc-val { font-size: 16px; font-weight: bold; }
+    .dc-val.in { color: var(--green); }
+    .dc-val.out { color: var(--red); }
+
     #toast { position: fixed; bottom: calc(82px + var(--sab)); left: 50%; transform: translateX(-50%) translateY(16px); background: var(--text); border: none; border-radius: 10px; padding: 12px 24px; font-size: 15px; font-weight: bold; color: var(--bg); opacity: 0; transition: all 0.25s; z-index: 99; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     #toast.success { background: var(--green); color: #fff; }
@@ -91,7 +202,18 @@
   <div id="loading">
     <div class="logo-wrap">
       <div class="lbma-bar">
-        </div>
+        <svg viewBox="0 0 72 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gbar" x1="0" y1="0" x2="72" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#a07830"/><stop offset="35%" stop-color="#f0d78c"/><stop offset="65%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#8a6a00"/></linearGradient>
+            <linearGradient id="ginner" x1="0" y1="0" x2="60" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8a6a00"/><stop offset="50%" stop-color="#c9a84c"/><stop offset="100%" stop-color="#6a5000"/></linearGradient>
+          </defs>
+          <polygon points="6,0 66,0 72,50 0,50" fill="url(#gbar)"/>
+          <polygon points="11,6 61,6 66,44 6,44" fill="url(#ginner)"/>
+          <text x="36" y="22" text-anchor="middle" fill="#f0d78c" font-size="9" font-family="serif" font-weight="bold" letter-spacing="1">GOLD</text>
+          <text x="36" y="35" text-anchor="middle" fill="#c9a84c" font-size="7.5" font-family="sans-serif" letter-spacing="0.5">999.9</text>
+          <line x1="8" y1="27" x2="64" y2="27" stroke="#c9a84c" stroke-width="0.4" opacity="0.4"/>
+        </svg>
+      </div>
       <div class="logo-inventory-text">Inventory</div>
       <div class="logo-app-title">黃金庫存系統 (Sheets版)</div>
     </div>
@@ -116,16 +238,183 @@
   </div>
 
   <div id="main-app" style="display:none;">
+
+    <div id="screen-home" class="screen active">
+      <div class="app-header">
+        <div class="header-logo-mini">
+          <span class="header-title">Inventory</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="header-avatar" id="hdr-avatar" onclick="goScreen('profile')">G</div>
+        </div>
       </div>
+      <div class="dash-scroll">
+        <div class="stat-grid">
+          <div class="stat-card gold-card">
+            <div class="stat-label">總庫存重量 (台錢)</div>
+            <div class="stat-val" id="s-weight">0.000</div>
+            <div class="stat-unit" id="s-weight-sub">約 0.0000 兩 │ 0.000 g</div>
+          </div>
+          <div class="stat-card green-card">
+            <div class="stat-label">總結餘金額</div>
+            <div class="stat-val gv" id="s-balance">NT$0</div>
+            <div class="stat-unit">&nbsp;</div>
+          </div>
+        </div>
+        <div class="sec-header">
+          <div class="sec-title">近期交易</div>
+          <div class="sec-more" onclick="goScreen('history')">查看全部 ›</div>
+        </div>
+        <div id="recent-list"><div class="empty-state"><div class="empty-text">尚無交易紀錄</div></div></div>
+      </div>
+    </div>
+
+    <div id="screen-history" class="screen">
+      <div class="app-header">
+        <span class="header-title">交易紀錄</span>
+        <div style="width:35px;"></div>
+      </div>
+      <div class="history-scroll">
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <div id="screen-add" class="screen">
+      <div class="app-header">
+        <span class="header-title" id="form-top-title">新增交易</span>
+        <div style="width:35px;"></div>
+      </div>
+      <div class="form-scroll">
+        <div class="form-group">
+          <label class="form-label">交易時間</label>
+          <input type="datetime-local" class="input-field" id="f-datetime" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">交易類別</label>
+          <div class="type-grid">
+            <div class="type-pill active" onclick="pickType('一般進貨',this)">一般進貨</div>
+            <div class="type-pill" onclick="pickType('一般銷售',this)">一般銷售</div>
+            <div class="type-pill" onclick="pickType('舊金回收',this)">舊金回收</div>
+            <div class="type-pill" onclick="pickType('期初設定',this)">期初設定</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">重量動向</label>
+          <div class="dir-toggle">
+            <div class="dir-opt in-active" id="wd-in" onclick="setWDir('入庫')">▲ 入庫</div>
+            <div class="dir-opt" id="wd-out" onclick="setWDir('出庫')">▼ 出庫</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">重量輸入 (自動換算)</label>
+          <div class="weight-grid">
+            <div class="wf" id="wf-gram"><div class="wf-label">公克 (g)</div><input class="wf-input" type="number" id="w-g" placeholder="0.000" oninput="syncW('g')"/></div>
+            <div class="wf hl" id="wf-mace"><div class="wf-label">台錢 ★</div><input class="wf-input" type="number" id="w-m" placeholder="0.000" oninput="syncW('m')"/></div>
+            <div class="wf" id="wf-tael"><div class="wf-label">台兩</div><input class="wf-input" type="number" id="w-t" placeholder="0.0000" oninput="syncW('t')"/></div>
+            <div class="wf" id="wf-oz"><div class="wf-label">盎司 (oz)</div><input class="wf-input" type="number" id="w-o" placeholder="0.0000" oninput="syncW('o')"/></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">現金動向</label>
+          <div class="dir-toggle">
+            <div class="dir-opt" id="cd-in" onclick="setCDir('收入')">▲ 收入</div>
+            <div class="dir-opt out-active" id="cd-out" onclick="setCDir('支出')">▼ 支出</div>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">收付金額 (NT$)</label><input type="number" class="input-field" id="f-amount" placeholder="0"/></div>
+        <div class="form-group"><label class="form-label">參考牌價/備註</label><input type="number" class="input-field" id="f-price" placeholder="當時金價..." style="margin-bottom:8px;"/><input type="text" class="input-field" id="f-note" placeholder="備註說明..."/></div>
+        <div class="form-error" id="f-err"></div>
+        <div class="btn-row">
+          <button class="btn-clear" onclick="clearForm()">清除</button>
+          <button class="btn-primary" style="flex:1;" id="submit-btn" onclick="doSubmit()">確認寫入紀錄</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-converter" class="screen">
+      <div class="app-header">
+        <span class="header-title">重量換算與市值</span>
+        <div style="width:35px;"></div>
+      </div>
+      <div class="conv-scroll">
+        <div class="conv-card">
+          <div class="conv-card-title">黃金重量單位即時換算</div>
+          <div class="conv-row"><div class="conv-row-label">公克 (g)</div><input class="conv-input" type="number" id="cv-g" placeholder="0" oninput="syncCV('g')"/></div>
+          <div class="conv-row"><div class="conv-row-label">台錢</div><input class="conv-input hl" type="number" id="cv-m" placeholder="0" oninput="syncCV('m')"/></div>
+          <div class="conv-row"><div class="conv-row-label">台兩</div><input class="conv-input" type="number" id="cv-t" placeholder="0" oninput="syncCV('t')"/></div>
+          <div class="conv-row"><div class="conv-row-label">盎司 (troy oz)</div><input class="conv-input" type="number" id="cv-o" placeholder="0" oninput="syncCV('o')"/></div>
+        </div>
+        <div class="conv-card">
+          <div class="conv-card-title">市值預估計算器</div>
+          <div class="conv-row">
+            <div class="conv-row-label">每錢牌價 (NT$)</div>
+            <input class="conv-input hl" type="number" id="cv-price" placeholder="例如：9500" oninput="calcValue()"/>
+          </div>
+          <div class="conv-row" style="margin-top: 16px;">
+            <div class="conv-row-label">預估總市值</div>
+            <div style="font-size: 26px; font-weight: bold; color: var(--green);" id="cv-total">NT$ 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-profile" class="screen">
+      <div class="app-header">
+        <span class="header-title">帳號設定</span>
+        <div style="width:35px;"></div>
+      </div>
+      <div class="profile-scroll">
+        <div class="profile-hero">
+          <div class="profile-avatar-big" id="p-avatar">G</div>
+          <div class="profile-name" id="p-name">用戶</div>
+          <div class="profile-email" id="p-email">-</div>
+        </div>
+        <div class="menu-item" onclick="goScreen('daily')">
+          <div class="mi-left"><div class="mi-icon" style="background:#1a0f00;">📊</div><div class="mi-label">歷史日結報表</div></div>
+          <div class="mi-arrow">›</div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()">登出帳號</button>
+      </div>
+    </div>
+
+    <div id="screen-daily" class="screen">
+      <div class="app-header">
+        <button class="btn-back" onclick="goScreen('profile')">‹ 返回</button>
+        <span class="header-title">歷史日結報表</span>
+        <div style="width:60px;"></div>
+      </div>
+      <div class="daily-scroll" id="daily-list"></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <div class="nav-btn active" id="nb-home" onclick="goScreen('home')">
+        <div class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect class="nav-icon-svg" x="3" y="3" width="7" height="7" rx="1.5" stroke-width="1.8"/><rect class="nav-icon-svg" x="14" y="3" width="7" height="7" rx="1.5" stroke-width="1.8"/><rect class="nav-icon-svg" x="3" y="14" width="7" height="7" rx="1.5" stroke-width="1.8"/><rect class="nav-icon-svg" x="14" y="14" width="7" height="7" rx="1.5" stroke-width="1.8"/></svg></div>
+        <span class="nav-label">總覽</span>
+      </div>
+      <div class="nav-btn" id="nb-history" onclick="goScreen('history')">
+        <div class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path class="nav-icon-svg" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke-width="1.8" stroke-linecap="round"/><path class="nav-icon-svg" d="M9 5a2 2 0 002 2h2a2 2 0 002-2 2 2 0 00-2-2h-2a2 2 0 00-2 2z" stroke-width="1.8"/><path class="nav-icon-svg" d="M9 12h6M9 16h4" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <span class="nav-label">紀錄</span>
+      </div>
+      <div class="nav-add-wrap" onclick="goScreen('add')">
+        <div class="nav-add-btn"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 4v14M4 11h14" stroke="#1a1200" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+        <span class="nav-add-label">新增</span>
+      </div>
+      <div class="nav-btn" id="nb-converter" onclick="goScreen('converter')">
+        <div class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path class="nav-icon-svg" d="M8 7h12M8 7l3-3M8 7l3 3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path class="nav-icon-svg" d="M16 17H4M16 17l-3-3M16 17l-3 3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="nav-label">換算</span>
+      </div>
+      <div class="nav-btn" id="nb-profile" onclick="goScreen('profile')">
+        <div class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle class="nav-icon-svg" cx="12" cy="8" r="3.5" stroke-width="1.8"/><path class="nav-icon-svg" d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <span class="nav-label">帳號</span>
+      </div>
+    </nav>
+  </div>
 </div>
 <div id="toast"></div>
 
 <script>
-// ★ 系統版本變數 (Google Sheets 架構版)
-const APP_VERSION = 'v2.0_Sheets';
-
 // ==========================================
-// ★ 1. Google API 核心設定區 (必須填寫)
+// ★ 1. Google API 核心設定區 (已填寫)
 // ==========================================
 const CLIENT_ID = '690885305433-rj60nvqfgtbv3794s3a244ift4rq3ut8.apps.googleusercontent.com'; 
 const API_KEY = 'AIzaSyDfztDbWW58--aI87RA37fqWN8VCD_mpe8';
@@ -138,62 +427,38 @@ const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googlea
 let tokenClient;
 let gapiInited = false;
 let gisInited = false;
-let userSheetId = null; // 儲存該使用者的專屬試算表 ID
+let userSheetId = null;
 
 // ==========================================
-// ★ 2. 狀態管理 (保留原邏輯)
+// ★ 2. 狀態管理與 Google Auth 初始化
 // ==========================================
-let allTx = []; 
-let recentTx = []; 
-let historyTx = []; 
-let curFilter = '全部';
+let allTx = [], recentTx = [], historyTx = []; 
 let fState = { type: '一般進貨', wDir: '入庫', cDir: '支出', sync: false };
-let editingTxId = null;
-let lastScreen = 'home'; 
+let editingTxId = null, lastScreen = 'home'; 
 let globalStats = { totalW: 0, totalC: 0, monthly: {} };
 
-// ==========================================
-// ★ 3. Google API 初始化流程
-// ==========================================
-document.addEventListener("DOMContentLoaded", () => {
-  gapiLoad();
-  gisLoad();
-});
+document.addEventListener("DOMContentLoaded", () => { gapiLoad(); gisLoad(); });
 
-function gapiLoad() {
-  gapi.load('client', initializeGapiClient);
-}
-
+function gapiLoad() { gapi.load('client', initializeGapiClient); }
 async function initializeGapiClient() {
-  await gapi.client.init({
-    apiKey: API_KEY,
-    discoveryDocs: DISCOVERY_DOCS,
-  });
-  gapiInited = true;
-  maybeEnableAuth();
+  await gapi.client.init({ apiKey: API_KEY, discoveryDocs: DISCOVERY_DOCS });
+  gapiInited = true; maybeEnableAuth();
 }
 
 function gisLoad() {
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPES,
-    callback: '', // 會在點擊授權時動態指派
-  });
-  gisInited = true;
-  maybeEnableAuth();
+  tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, callback: '' });
+  gisInited = true; maybeEnableAuth();
 }
 
 function maybeEnableAuth() {
   if (gapiInited && gisInited) {
     document.getElementById('loading').style.display = 'none';
-    
-    // 檢查是否有儲存的 Token
     const storedToken = localStorage.getItem('google_access_token');
     if (storedToken) {
         gapi.client.setToken({ access_token: storedToken });
         document.getElementById('loading').style.display = 'flex';
         document.getElementById('loading-text').textContent = '正在同步雲端資料庫...';
-        initDatabase(); // 直接嘗試連線資料庫
+        initDatabase(); 
     } else {
         document.getElementById('auth-screen').style.display = 'flex';
         document.getElementById('auth-screen').classList.add('active');
@@ -201,48 +466,31 @@ function maybeEnableAuth() {
   }
 }
 
-// 點擊登入按鈕
 function handleAuthClick() {
   tokenClient.callback = async (resp) => {
-    if (resp.error !== undefined) {
-      throw (resp);
-    }
-    // 儲存 Token (注意：這只是短期 Token，過期需要重新授權)
+    if (resp.error !== undefined) throw (resp);
     localStorage.setItem('google_access_token', resp.access_token);
-    
-    // 獲取使用者基本資訊
     try {
-      const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${resp.access_token}` }
-      }).then(r => r.json());
-      
+      const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${resp.access_token}` } }).then(r => r.json());
       localStorage.setItem('user_name', userInfo.name || '用戶');
       localStorage.setItem('user_email', userInfo.email || '');
       localStorage.setItem('user_avatar', (userInfo.name || 'G')[0].toUpperCase());
-    } catch(e) { console.warn("無法取得使用者資訊"); }
-
+    } catch(e) {}
     document.getElementById('auth-screen').style.display = 'none';
     document.getElementById('auth-screen').classList.remove('active');
     document.getElementById('loading').style.display = 'flex';
     document.getElementById('loading-text').textContent = '正在尋找或建立專屬資料庫...';
     initDatabase();
   };
-
-  if (gapi.client.getToken() === null) {
-    tokenClient.requestAccessToken({prompt: 'consent'});
-  } else {
-    tokenClient.requestAccessToken({prompt: ''});
-  }
+  if (gapi.client.getToken() === null) tokenClient.requestAccessToken({prompt: 'consent'});
+  else tokenClient.requestAccessToken({prompt: ''});
 }
 
 function doLogout() {
   const token = gapi.client.getToken();
-  if (token !== null) {
-    google.accounts.oauth2.revoke(token.access_token);
-    gapi.client.setToken('');
-    localStorage.removeItem('google_access_token');
-    localStorage.removeItem('sheet_id');
-  }
+  if (token !== null) { google.accounts.oauth2.revoke(token.access_token); gapi.client.setToken(''); }
+  localStorage.removeItem('google_access_token');
+  localStorage.removeItem('sheet_id');
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('auth-screen').style.display = 'flex';
   document.getElementById('auth-screen').classList.add('active');
@@ -250,277 +498,220 @@ function doLogout() {
 }
 
 // ==========================================
-// ★ 4. Google Sheets 資料庫引擎
+// ★ 3. Google Sheets 資料庫引擎
 // ==========================================
-
-// 尋找或建立試算表
 async function initDatabase() {
   try {
-    // 1. 先找有沒有名為「貴金屬系統資料庫」的檔案
-    let response = await gapi.client.drive.files.list({
-      q: "name='貴金屬系統資料庫_AppDb' and trashed=false",
-      fields: 'files(id, name)'
-    });
-    
+    let response = await gapi.client.drive.files.list({ q: "name='貴金屬系統資料庫_AppDb' and trashed=false", fields: 'files(id, name)' });
     let files = response.result.files;
     
     if (files && files.length > 0) {
       userSheetId = files[0].id;
       localStorage.setItem('sheet_id', userSheetId);
-      console.log("找到既有資料庫", userSheetId);
     } else {
-      // 2. 如果沒有，幫使用者建立一個
       document.getElementById('loading-text').textContent = '為您建立全新的安全資料庫...';
-      let createRes = await gapi.client.drive.files.create({
-        resource: {
-          name: '貴金屬系統資料庫_AppDb',
-          mimeType: 'application/vnd.google-apps.spreadsheet'
-        }
-      });
+      let createRes = await gapi.client.drive.files.create({ resource: { name: '貴金屬系統資料庫_AppDb', mimeType: 'application/vnd.google-apps.spreadsheet' } });
       userSheetId = createRes.result.id;
       localStorage.setItem('sheet_id', userSheetId);
-      
-      // 寫入標題列 (Schema)
-      await gapi.client.sheets.spreadsheets.values.update({
-        spreadsheetId: userSheetId,
-        range: 'A1:P1',
-        valueInputOption: 'USER_ENTERED',
-        resource: {
-          values: [["ID", "Timestamp", "Date", "isBackdated", "isEdited", "Type", "wDir", "Mace", "Gram", "Tael", "Oz", "cDir", "Amount", "Price", "Target", "Note"]]
-        }
-      });
+      await gapi.client.sheets.spreadsheets.values.update({ spreadsheetId: userSheetId, range: 'A1:P1', valueInputOption: 'USER_ENTERED', resource: { values: [["ID", "Timestamp", "Date", "isBackdated", "isEdited", "Type", "wDir", "Mace", "Gram", "Tael", "Oz", "cDir", "Amount", "Price", "Target", "Note"]] } });
     }
 
-    // 進入主畫面
     document.getElementById('loading').style.display = 'none';
     document.getElementById('main-app').style.display = 'block';
-    
-    // 初始化 UI 使用者資訊
     document.getElementById('hdr-avatar').textContent = localStorage.getItem('user_avatar') || 'G';
     if(document.getElementById('p-name')) document.getElementById('p-name').textContent = localStorage.getItem('user_name') || '用戶';
     if(document.getElementById('p-email')) document.getElementById('p-email').textContent = localStorage.getItem('user_email') || '-';
 
-    // 載入資料
     await loadTransactions();
-
   } catch (err) {
-    console.error("資料庫初始化失敗", err);
-    if(err.status === 401) { // Token 過期
-        localStorage.removeItem('google_access_token');
-        location.reload();
-    } else {
-        alert("資料庫連線失敗，請檢查網路連線。");
-        document.getElementById('loading').style.display = 'none';
-    }
+    if(err.status === 401) { localStorage.removeItem('google_access_token'); location.reload(); } 
+    else { alert("資料庫連線失敗，請檢查網路連線。"); document.getElementById('loading').style.display = 'none'; }
   }
 }
 
-// 讀取並解析試算表資料
 async function loadTransactions() {
   if (!userSheetId) return;
   try {
-    let response = await gapi.client.sheets.spreadsheets.values.get({
-      spreadsheetId: userSheetId,
-      range: 'A2:P', // 跳過標題列
-    });
-    
+    let response = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: userSheetId, range: 'A2:P' });
     let rows = response.result.values || [];
     allTx = rows.map((row, index) => {
-      // 將字串陣列轉回我們 UI 需要的 Object 格式
       return {
-        _rowIndex: index + 2, // 紀錄它在表中的行數，未來修改或刪除需要用到
-        id: row[0],
-        timestamp: row[1], // 在 sheets 中我們只存 ISO 字串
-        date: row[2],
-        isBackdated: row[3] === 'TRUE',
-        isEdited: row[4] === 'TRUE',
-        type: row[5],
-        wDir: row[6],
-        mace: parseFloat(row[7]) || 0,
-        gram: parseFloat(row[8]) || 0,
-        tael: parseFloat(row[9]) || 0,
-        oz: parseFloat(row[10]) || 0,
-        cDir: row[11],
-        amount: parseInt(row[12]) || 0,
-        price: parseInt(row[13]) || 0,
-        target: row[14] || '',
-        note: row[15] || ''
+        _rowIndex: index + 2, id: row[0], timestamp: row[1], date: row[2],
+        isBackdated: row[3] === 'TRUE', isEdited: row[4] === 'TRUE',
+        type: row[5], wDir: row[6], mace: parseFloat(row[7]) || 0,
+        cDir: row[11], amount: parseInt(row[12]) || 0, price: parseInt(row[13]) || 0, note: row[15] || ''
       };
     });
-
-    // 依時間排序 (新到舊)
     allTx.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
-    recentTx = allTx.slice(0, 30);
-    historyTx = [...recentTx]; // 預設顯示
-    
-    // 重新計算總結與快取
-    recalcGlobalStats();
-    
-    // 刷新畫面
-    refreshDash();
-    renderHistory();
+    recentTx = allTx.slice(0, 30); historyTx = [...recentTx]; 
+    recalcGlobalStats(); refreshDash(); renderHistory();
     if(document.getElementById('screen-daily').classList.contains('active')) renderDailySummary();
-
-  } catch (err) {
-    console.error("讀取資料失敗", err);
-    toast('拉取資料失敗', 'error');
-  }
+  } catch (err) { toast('拉取資料失敗', 'error'); }
 }
 
-// 動態計算統計資訊 (取代 Firebase 的 background stats)
 function recalcGlobalStats() {
     let totalW = 0, totalC = 0;
-    let monthly = {};
-    
     allTx.forEach(tx => {
-        const d = tx.date.slice(0, 7);
-        if (!monthly[d]) monthly[d] = { netW: 0, netC: 0 };
-        
         const w = (tx.wDir === '入庫' ? 1 : -1) * (tx.mace || 0);
         const c = (tx.cDir === '收入' ? 1 : -1) * (tx.amount || 0);
-        
-        monthly[d].netW += w;
-        monthly[d].netC += c;
-        totalW += w;
-        totalC += c;
+        totalW += w; totalC += c;
     });
-
-    globalStats = { totalW, totalC, monthly };
+    globalStats = { totalW, totalC };
 }
 
-// 產生唯一 ID
-function generateUUID() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
-}
-
-// ★ 覆寫原本的 doSubmit (寫入/修改資料)
 async function doSubmit() {
   const mace = parseFloat(document.getElementById('w-m').value) || 0;
   const amount = parseInt(document.getElementById('f-amount').value) || 0;
   const errEl = document.getElementById('f-err');
-  
   const dtInput = document.getElementById('f-datetime').value;
   const txDate = dtInput ? new Date(dtInput) : new Date();
   const isBackdated = Math.abs(Date.now() - txDate.getTime()) > 300000; 
 
   errEl.textContent = '';
   if (mace === 0 && amount === 0) { errEl.textContent = '請至少輸入重量或金額'; return; }
-  const btn = document.getElementById('submit-btn');
-  btn.disabled = true; btn.textContent = '寫入中...';
+  const btn = document.getElementById('submit-btn'); btn.disabled = true; btn.textContent = '寫入中...';
   
-  const targetId = editingTxId || generateUUID();
-  
-  // 準備要寫入 Sheets 的一列陣列資料
+  const targetId = editingTxId || (Date.now().toString(36) + Math.random().toString(36).substr(2, 5));
   const rowData = [
-    targetId,
-    txDate.toISOString(), // timestamp 代替方案
-    txDate.toISOString(), // date
-    isBackdated ? 'TRUE' : 'FALSE',
-    editingTxId ? 'TRUE' : 'FALSE',
-    fState.type,
-    mace > 0 ? fState.wDir : '',
-    mace > 0 ? +mace.toFixed(3) : 0,
-    mace > 0 ? +(mace * 3.75).toFixed(3) : 0,
-    mace > 0 ? +(mace / 10).toFixed(4) : 0,
-    mace > 0 ? +(mace / 8.294).toFixed(4) : 0,
-    amount > 0 ? fState.cDir : '',
-    amount,
-    parseInt(document.getElementById('f-price').value) || 0,
-    document.getElementById('f-target').value.trim(),
-    document.getElementById('f-note').value.trim()
+    targetId, txDate.toISOString(), txDate.toISOString(), isBackdated ? 'TRUE' : 'FALSE', editingTxId ? 'TRUE' : 'FALSE',
+    fState.type, mace > 0 ? fState.wDir : '', mace > 0 ? +mace.toFixed(3) : 0, mace > 0 ? +(mace * 3.75).toFixed(3) : 0,
+    mace > 0 ? +(mace / 10).toFixed(4) : 0, mace > 0 ? +(mace / 8.294).toFixed(4) : 0, amount > 0 ? fState.cDir : '',
+    amount, parseInt(document.getElementById('f-price').value) || 0, '', document.getElementById('f-note').value.trim()
   ];
 
   try {
     if (editingTxId) {
-      // 尋找要修改的是第幾列
       const tx = allTx.find(t => t.id === editingTxId);
-      if(!tx) throw new Error("找不到該筆資料的行數");
-      
-      const range = `A${tx._rowIndex}:P${tx._rowIndex}`;
-      await gapi.client.sheets.spreadsheets.values.update({
-        spreadsheetId: userSheetId,
-        range: range,
-        valueInputOption: 'USER_ENTERED',
-        resource: { values: [rowData] }
-      });
+      if(!tx) throw new Error("找不到行數");
+      await gapi.client.sheets.spreadsheets.values.update({ spreadsheetId: userSheetId, range: `A${tx._rowIndex}:P${tx._rowIndex}`, valueInputOption: 'USER_ENTERED', resource: { values: [rowData] } });
     } else {
-      // 新增至最後面
-      await gapi.client.sheets.spreadsheets.values.append({
-        spreadsheetId: userSheetId,
-        range: 'A2:P',
-        valueInputOption: 'USER_ENTERED',
-        insertDataOption: 'INSERT_ROWS',
-        resource: { values: [rowData] }
-      });
+      await gapi.client.sheets.spreadsheets.values.append({ spreadsheetId: userSheetId, range: 'A2:P', valueInputOption: 'USER_ENTERED', insertDataOption: 'INSERT_ROWS', resource: { values: [rowData] } });
     }
-
     toast(editingTxId ? '紀錄修改成功！' : '交易已成功寫入雲端！', 'success');
-    clearForm(); 
-    goScreen('history'); 
-    
-    // 重新拉取最新資料庫重繪畫面
-    await loadTransactions();
-    
-  } catch(err) { 
-    errEl.textContent = '寫入失敗：' + err.message; 
-    console.error(err);
-  } finally { 
-    btn.disabled = false; btn.textContent = '確認寫入紀錄'; 
-  }
+    clearForm(); goScreen('history'); await loadTransactions();
+  } catch(err) { errEl.textContent = '寫入失敗：' + err.message; } 
+  finally { btn.disabled = false; btn.textContent = '確認寫入紀錄'; }
 }
 
-// ★ 覆寫原本的 deleteTx (刪除資料)
 async function deleteTx(id) {
-  if (!confirm('確定要刪除這筆紀錄嗎？\n(將直接從雲端試算表中抹除)')) return;
-  
+  if (!confirm('確定要刪除這筆紀錄嗎？')) return;
   try {
-    const tx = allTx.find(t => t.id === id);
-    if(!tx) return;
-
-    // Google Sheets API 的刪除列必須使用 batchUpdate，且索引是從 0 開始 (0-based)
-    // sheetId 預設第一頁為 0
+    const tx = allTx.find(t => t.id === id); if(!tx) return;
     const rowIndex0Based = tx._rowIndex - 1; 
-    
-    await gapi.client.sheets.spreadsheets.batchUpdate({
-      spreadsheetId: userSheetId,
-      resource: {
-        requests: [
-          {
-            deleteDimension: {
-              range: {
-                sheetId: 0,
-                dimension: "ROWS",
-                startIndex: rowIndex0Based,
-                endIndex: rowIndex0Based + 1
-              }
-            }
-          }
-        ]
-      }
-    });
-
-    toast('紀錄已刪除，庫存已更新！', 'success');
-    
-    // 刪除後必須重新拉取，因為底下所有列的 _rowIndex 都往上遞減了
-    await loadTransactions();
-    
-  } catch(err) {
-    toast('刪除失敗：' + err.message, 'error');
-    console.error(err);
-  }
+    await gapi.client.sheets.spreadsheets.batchUpdate({ spreadsheetId: userSheetId, resource: { requests: [ { deleteDimension: { range: { sheetId: 0, dimension: "ROWS", startIndex: rowIndex0Based, endIndex: rowIndex0Based + 1 } } } ] } });
+    toast('紀錄已刪除！', 'success'); await loadTransactions();
+  } catch(err) { toast('刪除失敗：' + err.message, 'error'); }
 }
 
-// -------------------------------------------------------------
-// ★ 其他輔助功能與 UI 邏輯保留區
-// (此處保留原版 syncW, calcValue, pickType 等純前端邏輯)
-// -------------------------------------------------------------
+// ==========================================
+// ★ 4. UI 邏輯與畫面切換
+// ==========================================
 function toast(msg, type='') {
   const t = document.getElementById('toast');
   t.textContent = msg; t.className = 'show ' + type;
   setTimeout(()=>{ t.className=''; }, 3000);
 }
-// (略... 貼上原本負責四單位換算與畫面切換的純 JS function)
+
+const SCREENS = ['home','history','add','converter','profile', 'daily'];
+function goScreen(name) {
+  SCREENS.forEach(s => document.getElementById('screen-'+s)?.classList.toggle('active', s===name));
+  if (name === 'home' || name === 'history') { lastScreen = name; }
+  ['home','history','converter','profile'].forEach(n => {
+    const el = document.getElementById('nb-'+n);
+    if(el) el.classList.remove('active');
+  });
+  let activeNav = name;
+  if (name === 'daily') activeNav = 'profile';
+  if (activeNav !== 'add') { const el = document.getElementById('nb-'+activeNav); if(el) el.classList.add('active'); }
+  if (name==='add' && !editingTxId) clearForm(); 
+  if (name==='daily') renderDailySummary(); 
+}
+
+function refreshDash() {
+  const totW = globalStats.totalW || 0; const totC = globalStats.totalC || 0;
+  document.getElementById('s-weight').textContent = totW.toFixed(3);
+  document.getElementById('s-weight-sub').textContent = `約 ${(totW/10).toFixed(4)} 兩 │ ${(totW*3.75).toFixed(3)} g`;
+  document.getElementById('s-balance').textContent = 'NT$' + totC.toLocaleString();
+  const recentEl = document.getElementById('recent-list');
+  if (recentTx.length > 0) { recentEl.innerHTML = recentTx.slice(0,5).map(txCard).join(''); } 
+  else { recentEl.innerHTML = '<div class="empty-state"><div class="empty-text">尚無交易紀錄</div></div>'; }
+}
+
+function txCard(tx) {
+  const isIn = tx.wDir==='入庫';
+  let icon = '◎';
+  if (tx.type === '一般進貨') icon = '📦'; else if (tx.type === '一般銷售') icon = '💰'; else if (tx.type === '舊金回收') icon = '♻️'; else if (tx.type === '期初設定') icon = '📌'; 
+  let wStr = tx.mace > 0 ? ((isIn?'+':'-') + tx.mace.toFixed(3) + ' 錢') : ''; let wCls = isIn ? 'in' : 'out';
+  let cStr = tx.amount > 0 ? ((tx.cDir==='收入'?'+':'-') + 'NT$' + tx.amount.toLocaleString()) : ''; let cCls = tx.cDir === '收入' ? 'in' : 'out';
+  const dateStr = tx.date ? new Date(tx.date).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+  return `<div class="tx-item">
+            <div class="tx-dot">${icon}</div>
+            <div class="tx-info"><div class="tx-type">${tx.type}</div><div class="tx-meta">${dateStr}</div></div>
+            <div class="tx-right">${wStr ? `<div class="tx-wt ${wCls}">${wStr}</div>` : ''}${cStr ? `<div class="tx-amt ${cCls}">${cStr}</div>` : ''}${tx.note ? `<div class="tx-sub">${tx.note}</div>` : ''}</div>
+            <div class="tx-actions">
+              <button class="btn-action" onclick="editTx('${tx.id}')">✏️</button>
+              <button class="btn-action" onclick="deleteTx('${tx.id}')">🗑️</button>
+            </div>
+          </div>`;
+}
+
+function renderHistory() { document.getElementById('history-list').innerHTML = historyTx.length ? historyTx.map(txCard).join('') : '<div class="empty-state"><div class="empty-text">無資料</div></div>'; }
+function renderDailySummary() { document.getElementById('daily-list').innerHTML = '<div class="empty-state"><div class="empty-text">日結報表將依據雲端資料庫生成</div></div>'; }
+
+function getNowLocal() { const tzoffset = (new Date()).getTimezoneOffset() * 60000; return (new Date(Date.now() - tzoffset)).toISOString().slice(0, 16); }
+function clearForm() {
+  editingTxId = null; document.getElementById('form-top-title').textContent = '新增交易'; document.getElementById('submit-btn').textContent = '確認寫入紀錄';
+  ['w-g','w-m','w-t','w-o','f-amount','f-price','f-note'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('f-datetime').value = getNowLocal(); pickType('一般進貨', document.querySelectorAll('.type-pill')[0]);
+}
+
+function pickType(type, el) {
+  document.querySelectorAll('.type-pill').forEach(p=>p.classList.remove('active')); el.classList.add('active'); fState.type = type;
+  if (type === '一般進貨') { setWDir('入庫'); setCDir('支出'); } else if (type === '一般銷售') { setWDir('出庫'); setCDir('收入'); } else if (type === '舊金回收') { setWDir('入庫'); setCDir('支出'); } else { setWDir('入庫'); setCDir('收入'); }
+}
+function setWDir(d) { fState.wDir = d; document.getElementById('wd-in').className = 'dir-opt' + (d==='入庫'?' in-active':''); document.getElementById('wd-out').className = 'dir-opt' + (d==='出庫'?' out-active':''); }
+function setCDir(d) { fState.cDir = d; document.getElementById('cd-in').className = 'dir-opt' + (d==='收入'?' in-active':''); document.getElementById('cd-out').className = 'dir-opt' + (d==='支出'?' out-active':''); }
+
+const G_PER_M = 3.75, M_PER_T = 10, M_PER_OZ = 31.1034768/3.75;
+function syncW(src) {
+  if (fState.sync) return; fState.sync = true;
+  const ids = {g:'w-g',m:'w-m',t:'w-t',o:'w-o'}; const v = parseFloat(document.getElementById(ids[src]).value);
+  if (!isNaN(v) && v >= 0) {
+    let m = src==='g'?v/G_PER_M : src==='m'?v : src==='t'?v*M_PER_T : v*M_PER_OZ;
+    if(src!=='g') document.getElementById('w-g').value = +(m*G_PER_M).toFixed(3);
+    if(src!=='m') document.getElementById('w-m').value = +m.toFixed(3);
+    if(src!=='t') document.getElementById('w-t').value = +(m/M_PER_T).toFixed(4);
+    if(src!=='o') document.getElementById('w-o').value = +(m/M_PER_OZ).toFixed(4);
+  }
+  fState.sync = false;
+}
+
+function syncCV(src) {
+  if (fState.sync) return; fState.sync = true;
+  const ids = {g:'cv-g',m:'cv-m',t:'cv-t',o:'cv-o'}; const v = parseFloat(document.getElementById(ids[src]).value);
+  if (!isNaN(v) && v >= 0) {
+    let m = src==='g'?v/G_PER_M : src==='m'?v : src==='t'?v*M_PER_T : v*M_PER_OZ;
+    if(src!=='g') document.getElementById('cv-g').value = +(m*G_PER_M).toFixed(3);
+    if(src!=='m') document.getElementById('cv-m').value = +m.toFixed(3);
+    if(src!=='t') document.getElementById('cv-t').value = +(m/M_PER_T).toFixed(4);
+    if(src!=='o') document.getElementById('cv-o').value = +(m/M_PER_OZ).toFixed(4);
+  }
+  fState.sync = false; calcValue();
+}
+
+function calcValue() {
+  const mace = parseFloat(document.getElementById('cv-m').value) || 0;
+  const price = parseFloat(document.getElementById('cv-price').value) || 0;
+  document.getElementById('cv-total').textContent = 'NT$ ' + Math.round(mace * price).toLocaleString();
+}
+
+function editTx(id) {
+  const tx = allTx.find(t => t.id === id); if (!tx) return;
+  editingTxId = id; document.getElementById('form-top-title').textContent = '修改交易紀錄'; document.getElementById('submit-btn').textContent = '💾 儲存修改內容';
+  document.getElementById('w-m').value = tx.mace || ''; syncW('m'); 
+  document.getElementById('f-amount').value = tx.amount || ''; document.getElementById('f-price').value = tx.price || ''; document.getElementById('f-note').value = tx.note || '';
+  goScreen('add'); 
+}
 </script>
 </body>
 </html>
